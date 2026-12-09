@@ -1,0 +1,66 @@
+{
+  "source_program": "INTEREST-TAX",
+  "summary": "Monthly batch interest and withholding-tax calculation over an 80-byte fixed-width account feed. Invalid records are written as ER rows rather than aborting the batch.",
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Fixed-width record contract",
+      "description": "Each 80-byte input row is parsed by position: 8-byte account id, 20-byte customer name, 9-digit principal with 2 implied decimals, 7-digit annual rate with 4 implied decimals, 3-digit term, 8-digit YYYYMMDD date, 1-digit tax code, and 24 bytes of filler.",
+      "cobol_lines": [38, 46],
+      "paragraph": "IN-RECORD",
+      "affected_fields": ["acct_id", "customer", "principal", "rate", "term_months", "start_date", "tax_code"],
+      "python_function": "parse_record",
+      "confidence": 0.99
+    },
+    {
+      "id": "R2",
+      "title": "Reject malformed or impossible dates",
+      "description": "Dates must have month 1-12 and a day that exists in that month. February has 29 days on Gregorian leap years (divisible by 400, or divisible by 4 and not by 100). A bad date produces status ER and error code 2.",
+      "cobol_lines": [160, 187],
+      "paragraph": "1100-VALIDATE-DATE",
+      "affected_fields": ["status", "error_code"],
+      "python_function": "validate_record",
+      "confidence": 0.99
+    },
+    {
+      "id": "R3",
+      "title": "Round interest half-up to cents",
+      "description": "Interest = principal × annual rate × term months / 1200, rounded half-up to exactly two decimal places. This is fixed-point arithmetic; binary floating point is not behavior-preserving. The PIC 9(9)V99 result is stored to cents.",
+      "cobol_lines": [189, 193],
+      "paragraph": "1200-CALCULATE-INTEREST",
+      "affected_fields": ["interest"],
+      "python_function": "calculate_interest",
+      "confidence": 0.99
+    },
+    {
+      "id": "R4",
+      "title": "Tax-code withholding schedule",
+      "description": "Tax code 0 = 0%, 1 = 5%, 2 = 18.5%, 3 = 30%; any other code is invalid (status ER, error code 4). Tax = interest × rate / 100, rounded half-up to cents. Net = principal + interest − tax. When tax validation fails, all computed money fields in the output row are zeroed.",
+      "cobol_lines": [195, 209],
+      "paragraph": "1300-CALCULATE-TAX",
+      "affected_fields": ["tax", "net", "status", "error_code"],
+      "python_function": "calculate_tax",
+      "confidence": 0.99
+    },
+    {
+      "id": "R5",
+      "title": "Maturity date clamps to destination month end",
+      "description": "Add term months to the start date. If the original day does not exist in the destination month, use the destination month's last day. Examples: 31 Jan + 1 month = 29 Feb 2024; 31 Aug + 1 month = 30 Sep; 29 Feb 2024 + 12 months = 28 Feb 2025.",
+      "cobol_lines": [211, 239],
+      "paragraph": "1400-CALCULATE-MATURITY",
+      "affected_fields": ["maturity"],
+      "python_function": "calculate_maturity_date",
+      "confidence": 0.99
+    },
+    {
+      "id": "R6",
+      "title": "Inactive late-settlement penalty",
+      "description": "A 2% late-settlement fee paragraph exists in the legacy program but is not invoked by the batch path. It must be translated for completeness, but it cannot be verified from this batch's inputs and must be reported UNTESTED.",
+      "cobol_lines": [241, 245],
+      "paragraph": "1500-APPLY-LATE-PENALTY",
+      "affected_fields": [],
+      "python_function": "calculate_late_penalty",
+      "confidence": 0.99
+    }
+  ]
+}

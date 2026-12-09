@@ -1,0 +1,72 @@
+[
+  {
+    "name": "parse_record",
+    "display_name": "Parse fixed-width record",
+    "description": "Slices the 80-byte input layout and applies the implied decimal points declared by PIC clauses.",
+    "source_lines": [38, 46],
+    "rule_ids": ["R1"],
+    "output_fields": ["acct_id", "customer", "principal", "rate"],
+    "verdict_fields": ["acct_id", "customer", "principal", "rate"],
+    "coverage": "all records"
+  },
+  {
+    "name": "validate_record",
+    "display_name": "Validate account & calendar",
+    "description": "Checks account presence, rate/term bounds and real Gregorian dates, including leap days.",
+    "source_lines": [109, 187],
+    "rule_ids": ["R1", "R2", "R4"],
+    "output_fields": ["status", "error_code"],
+    "verdict_fields": ["status", "error_code"],
+    "coverage": "all records"
+  },
+  {
+    "name": "calculate_interest",
+    "display_name": "Calculate interest",
+    "description": "Fixed-point monthly interest with explicit half-up cent rounding.",
+    "source_lines": [189, 193],
+    "rule_ids": ["R3"],
+    "output_fields": ["interest"],
+    "verdict_fields": ["interest"],
+    "coverage": "all valid records"
+  },
+  {
+    "name": "calculate_tax",
+    "display_name": "Calculate withholding & net",
+    "description": "Maps tax code to withholding rate and computes net payout using Decimal only.",
+    "source_lines": [195, 209],
+    "rule_ids": ["R4"],
+    "output_fields": ["tax", "net"],
+    "verdict_fields": ["tax", "net"],
+    "coverage": "all valid records"
+  },
+  {
+    "name": "calculate_maturity_date",
+    "display_name": "Calculate maturity date",
+    "description": "Adds calendar months and clamps the day to the destination month end.",
+    "source_lines": [211, 239],
+    "rule_ids": ["R2", "R5"],
+    "output_fields": ["maturity"],
+    "verdict_fields": ["maturity"],
+    "coverage": "all valid records"
+  },
+  {
+    "name": "build_output_record",
+    "display_name": "Render fixed-width output",
+    "description": "Formats exact PIC widths, status/error code, and the 90-byte output row without locale drift.",
+    "source_lines": [145, 158],
+    "rule_ids": ["R1"],
+    "output_fields": [],
+    "verdict_fields": ["status", "error_code", "maturity", "tax", "net"],
+    "coverage": "all records"
+  },
+  {
+    "name": "calculate_late_penalty",
+    "display_name": "Late-settlement penalty",
+    "description": "Inactive legacy paragraph translated for completeness. No batch input reaches it.",
+    "source_lines": [241, 245],
+    "rule_ids": ["R6"],
+    "output_fields": [],
+    "verdict_fields": [],
+    "coverage": "0 records"
+  }
+]

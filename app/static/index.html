@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TRACE — Verified COBOL → Python modernization</title>
+  <meta name="description" content="Behavioral equivalence verification for AI-translated COBOL. Run the legacy module, diff every field, and prove the Python before replacement.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23081012'/%3E%3Cpath d='M8 21.5 13 10l4.2 9L21 14l3 7.5' fill='none' stroke='%237af0c7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="TRACE home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M7 22.5 12.5 9l4.4 10.2L22 14l3 8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="brand-copy">
+        <strong>TRACE</strong>
+        <small>Verified modernization</small>
+      </span>
+    </a>
+    <div class="topbar-status">
+      <span class="status-chip" id="runtime-chip"><i class="status-dot"></i><span>detecting runtime…</span></span>
+      <span class="status-chip" id="gemini-chip"><i class="status-dot"></i><span>checking Gemini…</span></span>
+      <button class="btn btn-primary btn-small" id="btn-new-run" type="button">New verification</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse-line"></span> Behavioral equivalence, not vibes</div>
+        <h1>Prove the translation.<br><em>Don’t trust it.</em></h1>
+        <p class="hero-lede">AI-written Python can look perfect while quietly changing rounding, dates, fixed-width parsing or error rows. TRACE runs the original COBOL and the translated Python on identical records, then shows the exact byte that diverged.</p>
+        <div class="hero-proof">
+          <span><b>Original COBOL</b> as oracle</span>
+          <span><b>Decimal-only</b> translation</span>
+          <span><b>Field-level</b> evidence</span>
+          <span><b>Human</b> sign-off</span>
+        </div>
+      </div>
+      <div class="verdict-orbit" id="verdict-orbit">
+        <div class="orbit-ring" id="orbit-ring">
+          <div class="orbit-center">
+            <span class="orbit-kicker">FUNCTION VERDICT</span>
+            <strong id="hero-count">—</strong>
+            <span id="hero-verdict">Waiting for run</span>
+          </div>
+        </div>
+        <div class="orbit-caption" id="orbit-caption">Every function gets Verified, Failed or Untested.</div>
+      </div>
+    </section>
+
+    <div class="banner banner-warning" id="warning-banner" hidden></div>
+    <div class="banner banner-error" id="error-banner" hidden></div>
+
+    <section class="card run-strip" aria-label="Current run">
+      <div class="file-stack">
+        <div class="file-pill">
+          <span class="file-icon">COB</span>
+          <span><strong id="cobol-filename">interest_tax.cob</strong><small id="cobol-meta">synthetic · — lines</small></span>
+        </div>
+        <div class="file-pill">
+          <span class="file-icon data">DAT</span>
+          <span><strong id="input-filename">sample_input.dat</strong><small id="input-meta">fixed width · — records</small></span>
+        </div>
+        <div class="file-pill fault-pill" id="fault-pill">
+          <span class="file-icon fault">!</span>
+          <span><strong>Fault injection on</strong><small>banker’s rounding · demo</small></span>
+        </div>
+      </div>
+      <div class="run-strip-actions">
+        <span class="run-id" id="run-id">no run</span>
+        <button class="btn btn-ghost btn-small" id="btn-rerun" type="button" disabled>Re-run demo</button>
+        <a class="btn btn-ghost btn-small" id="btn-audit-link" href="#" hidden>Open audit log</a>
+      </div>
+    </section>
+
+    <section class="card stepper-card" aria-label="Verification pipeline">
+      <div class="stepper-head">
+        <span class="stepper-title">Verification pipeline</span>
+        <span class="stepper-progress" id="stepper-progress">0%</span>
+      </div>
+      <div class="stepper" id="stepper"></div>
+      <div class="progress-track"><span id="progress-bar"></span></div>
+    </section>
+
+    <section class="workspace">
+      <aside class="card rail">
+        <div class="rail-head">
+          <div>
+            <span class="section-kicker">Function matrix</span>
+            <h2>Translated surface</h2>
+          </div>
+          <span class="count-pill" id="function-count">0</span>
+        </div>
+        <div class="function-list" id="function-list">
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+        </div>
+        <div class="verdict-legend">
+          <span><i class="dot verified"></i>Verified</span>
+          <span><i class="dot failed"></i>Failed</span>
+          <span><i class="dot untested"></i>Untested</span>
+        </div>
+        <div class="rail-note" id="rail-note">Machine verdicts are coverage-aware. A human must still sign off.</div>
+        <div class="review-summary" id="review-summary" hidden>
+          <span class="section-kicker">Human review</span>
+          <strong id="review-status">Pending</strong>
+          <small id="review-detail">0 of 0 functions reviewed</small>
+        </div>
+      </aside>
+
+      <section class="card evidence-panel">
+        <nav class="tabs" role="tablist" aria-label="Evidence views">
+          <button class="tab active" data-tab="evidence" role="tab" aria-selected="true">Evidence</button>
+          <button class="tab" data-tab="code" role="tab" aria-selected="false">COBOL ↔ Python</button>
+          <button class="tab" data-tab="rules" role="tab" aria-selected="false">Rules <span class="tab-count" id="rules-count">0</span></button>
+          <button class="tab" data-tab="edges" role="tab" aria-selected="false">Edge cases <span class="tab-count" id="edges-count">0</span></button>
+          <button class="tab" data-tab="audit" role="tab" aria-selected="false">Audit & evaluation</button>
+        </nav>
+
+        <div class="tab-body active" id="tab-evidence" role="tabpanel">
+          <div class="empty-stage" id="evidence-empty">
+            <div class="radar" aria-hidden="true"></div>
+            <h2>Starting the verifier…</h2>
+            <p>The COBOL oracle, Decimal translation and generated boundaries will appear here.</p>
+          </div>
+          <div id="evidence-content" hidden>
+            <div class="evidence-head">
+              <div>
+                <span class="section-kicker">Record-level proof</span>
+                <h2 id="evidence-title">Field mismatches</h2>
+                <p id="evidence-sub">Comparing the injected translation with GnuCOBOL output.</p>
+              </div>
+              <div class="segmented" id="evidence-mode" role="group" aria-label="Repair state">
+                <button type="button" data-mode="before" class="active">Before repair</button>
+                <button type="button" data-mode="after">After repair</button>
+              </div>
+            </div>
+
+            <div class="metrics" id="evidence-metrics"></div>
+
+            <div class="repair-proof" id="repair-proof"></div>
+
+            <div class="diff-toolbar">
+              <div class="repair-strip" id="attempt-strip"></div>
+              <div class="diff-actions">
+                <label class="switch-label"><input type="checkbox" id="mismatch-only" checked> Mismatches only</label>
+                <span class="muted" id="diff-count"></span>
+              </div>
+            </div>
+
+            <div class="table-wrap diff-wrap" id="diff-wrap">
+              <table class="diff-table">
+                <caption class="sr-only">Field-level differences between COBOL and Python outputs</caption>
+                <thead>
+                  <tr>
+                    <th>Rec</th>
+                    <th>Input</th>
+                    <th>Field</th>
+                    <th>COBOL oracle</th>
+                    <th>Python translation</th>
+                    <th>Function</th>
+                  </tr>
+                </thead>
+                <tbody id="diff-body"></tbody>
+              </table>
+              <div class="empty-diff" id="diff-empty" hidden>
+                <span class="success-glyph">✓</span>
+                <strong>Byte-for-byte match</strong>
+                <p>All 340 field comparisons agree with the COBOL run.</p>
+              </div>
+            </div>
+
+            <div class="record-drawer" id="record-drawer" hidden>
+              <div class="record-drawer-head">
+                <div><span class="section-kicker">Raw evidence</span><strong id="record-drawer-title">Record</strong></div>
+                <button class="icon-btn" id="record-drawer-close" type="button" aria-label="Close raw record">×</button>
+              </div>
+              <div id="record-drawer-body"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-body" id="tab-code" role="tabpanel">
+          <div class="code-toolbar">
+            <div>
+              <span class="section-kicker">Selected function</span>
+              <h2 id="code-title">Choose a function</h2>
+              <p id="code-sub">Each translated function carries its source COBOL line tags.</p>
+            </div>
+            <div class="code-badges" id="code-badges"></div>
+          </div>
+
+          <div class="review-card" id="review-card" hidden>
+            <div class="review-card-copy">
+              <span class="section-kicker">Human decision</span>
+              <strong id="review-function-name">Function</strong>
+              <p id="review-hint">Accept the machine evidence, edit the Python, or reject the function.</p>
+            </div>
+            <div class="review-controls">
+              <input id="reviewer-name" class="input-control" type="text" value="Reviewer" aria-label="Reviewer name">
+              <input id="review-note" class="input-control" type="text" placeholder="Optional review note" aria-label="Review note">
+              <div class="review-buttons">
+                <button class="btn btn-accept btn-small" data-review="accept" type="button">Accept</button>
+                <button class="btn btn-ghost btn-small" id="btn-edit-function" type="button">Edit Python</button>
+                <button class="btn btn-reject btn-small" data-review="reject" type="button">Reject</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-grid">
+            <div class="code-pane">
+              <div class="code-pane-head"><span class="code-dot cobol"></span><strong>COBOL source</strong><small id="cobol-line-tag">—</small></div>
+              <pre class="code-view" id="cobol-code"><code>Loading COBOL…</code></pre>
+            </div>
+            <div class="code-pane">
+              <div class="code-pane-head"><span class="code-dot python"></span><strong>Translated Python</strong><small>Decimal module · no float</small></div>
+              <pre class="code-view" id="python-code"><code>Loading translation…</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-body" id="tab-rules" role="tabpanel">
+          <div class="tab-intro">
+            <div><span class="section-kicker">Gemini rule extraction</span><h2>Business rules with receipts</h2></div>
+            <p>Every rule points back to exact COBOL lines. Click a rule to jump to the function and source span.</p>
+          </div>
+          <div class="rule-grid" id="rule-grid"></div>
+        </div>
+
+        <div class="tab-body" id="tab-edges" role="tabpanel">
+          <div class="tab-intro">
+            <div><span class="section-kicker">Derived from the module itself</span><h2>Edge cases from PIC clauses</h2></div>
+            <p>Boundary records are generated from field widths, decimal scale and COBOL branch rules — not from the translation.</p>
+          </div>
+          <div class="edge-summary" id="edge-summary"></div>
+          <div class="table-wrap">
+            <table class="edge-table">
+              <caption class="sr-only">Generated edge-case records and their PIC derivation</caption>
+              <thead><tr><th>Case</th><th>Category</th><th>Why this record exists</th><th>Derived from</th><th></th></tr></thead>
+              <tbody id="edge-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-body" id="tab-audit" role="tabpanel">
+          <div class="tab-intro">
+            <div><span class="section-kicker">Reproducible evaluation</span><h2>Baseline prompt vs verified pipeline</h2></div>
+            <p>Every run records model, runtime, hashes, prompt profiles and repair attempts. No vibes-based sign-off.</p>
+          </div>
+          <div class="eval-grid" id="eval-grid"></div>
+          <div id="eval-delta"></div>
+          <div class="audit-grid">
+            <div class="audit-card">
+              <div class="audit-card-head"><strong>Gemini calls & cache</strong><span id="cache-count" class="count-pill">0</span></div>
+              <div id="gemini-calls" class="mini-list"></div>
+            </div>
+            <div class="audit-card">
+              <div class="audit-card-head"><strong>Run log</strong><a id="raw-log-link" href="#" target="_blank" class="text-link">raw events ↗</a></div>
+              <div id="event-log" class="mini-list log-list"></div>
+            </div>
+          </div>
+          <div class="audit-card audit-artifacts">
+            <div class="audit-card-head"><strong>Auditable artifacts</strong><span class="muted">runs/<span id="artifact-run-id">—</span></span></div>
+            <div class="artifact-links" id="artifact-links"></div>
+          </div>
+          <div class="privacy-box">
+            <span class="privacy-mark">PUBLIC / SYNTHETIC ONLY</span>
+            <p><strong>Gemini free-tier notice.</strong> This prototype sends only open-source/synthetic COBOL and synthetic records to Gemini. Free-tier data may be used by Google to improve products. Do not upload proprietary source. The bundled sample is MIT-licensed.</p>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <footer class="footer">
+      <div><strong>TRACE</strong> · a working prototype for behavioral verification of AI code modernization.</div>
+      <div>COBOL oracle → structured diff → bounded repair → human verdict.</div>
+    </footer>
+  </main>
+
+  <dialog class="modal" id="run-modal">
+    <form method="dialog" class="modal-card" id="run-form">
+      <div class="modal-head">
+        <div><span class="section-kicker">New verification</span><h2>Run a COBOL module</h2></div>
+        <button class="icon-btn" type="button" id="modal-close" aria-label="Close">×</button>
+      </div>
+      <p class="modal-intro">Upload a module and an 80-byte sample feed. The bundled MIT sample is preloaded if you don’t choose files.</p>
+      <div class="drop-grid">
+        <label class="drop-zone" id="cobol-drop">
+          <input type="file" id="cobol-file" accept=".cob,.cbl,.cobol,text/plain" hidden>
+          <span class="drop-glyph">COB</span>
+          <strong>COBOL module</strong>
+          <small id="cobol-file-name">interest_tax.cob · bundled sample</small>
+        </label>
+        <label class="drop-zone" id="input-drop">
+          <input type="file" id="sample-file" accept=".dat,.txt,.csv,text/plain" hidden>
+          <span class="drop-glyph data">DAT</span>
+          <strong>Sample input</strong>
+          <small id="input-file-name">sample_input.dat · bundled sample</small>
+        </label>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="inject-toggle" checked>
+        <span><strong>Inject a demo mismatch</strong><small>Replace explicit ROUND_HALF_UP with banker’s rounding so the repair loop has a real failure to fix.</small></span>
+      </label>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" id="btn-load-sample">Use bundled sample</button>
+        <button class="btn btn-primary" type="submit" id="btn-start-run">Start verification</button>
+      </div>
+      <p class="modal-fineprint">Only public/synthetic code. Free-tier Gemini data may be used by Google.</p>
+    </form>
+  </dialog>
+
+  <dialog class="modal modal-wide" id="edit-modal">
+    <form method="dialog" class="modal-card" id="edit-form">
+      <div class="modal-head">
+        <div><span class="section-kicker">Human edit</span><h2 id="edit-title">Edit Python function</h2></div>
+        <button class="icon-btn" type="button" id="edit-close" aria-label="Close">×</button>
+      </div>
+      <p class="modal-intro">Edit this function, then TRACE will re-run the full record set against the captured COBOL output. Float arithmetic is rejected.</p>
+      <textarea id="edit-code" class="code-editor" spellcheck="false" aria-label="Edited Python function"></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" id="edit-cancel">Cancel</button>
+        <button class="btn btn-primary" type="button" id="edit-save">Save & re-verify</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="loading-veil" id="loading-veil" hidden><span class="spinner"></span><p>Re-verifying against COBOL…</p></div>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
