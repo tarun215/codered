@@ -50,17 +50,21 @@ Requirements: Python 3.10+, and one of:
 
 - **Docker** (preferred demo runtime), or
 - a local **GnuCOBOL** `cobc` on `PATH`, or
-- the bundled portable GnuCOBOL directory at `tools/gnucobol-portable` (Windows).
+- on Windows, a portable GnuCOBOL distribution placed at `tools/gnucobol-portable`
+  (auto-detected, but not committed because it is a binary distribution).
 
 ```powershell
-cd cobol-verifier
+git clone https://github.com/tarun215/codered.git
+cd codered
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env      # optional; blank key = deterministic offline fixtures
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Open <http://127.0.0.1:8000>. The pipeline starts automatically and streams progress
-into the UI. `python -m app.main` is equivalent.
+into the UI. `python -m app.main` is equivalent. Generated runs, the local Gemini cache,
+the evaluation log, `.env`, and portable compiler binaries are gitignored; the app
+creates the runtime folders on first launch.
 
 ### GnuCOBOL runtimes
 
