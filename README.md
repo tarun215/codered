@@ -1,4 +1,4 @@
-# TRACE — Verified AI modernization of legacy COBOL
+# Verified AI modernization of legacy COBOL
 
 TRACE is a runnable prototype for **behavioral verification** of AI-translated COBOL.
 It does not ask you to trust a plausible-looking Python file. It executes the original
